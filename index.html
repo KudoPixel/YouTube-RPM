@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ابزار تحلیل و تخمین درآمد یوتیوب</title>
+    <!-- لود کردن Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- فونت فارسی وزیرمتن از Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- فونت انگلیسی Space Mono از Google Fonts برای نمایش اعداد -->
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+    
+    <!-- لود کردن آیکن‌های مدرن Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* تنظیمات اصلی */
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #0d1117; 
+            color: #c9d1d9; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .card {
+            background-color: #161b22; 
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+        }
+        input:not([type="range"]) {
+            font-family: 'Vazirmatn', sans-serif;
+        }
+        .result-box {
+            background-color: #21262d;
+            border: 1px solid #30363d;
+        }
+        .dollar-output {
+            font-family: 'Space Mono', monospace; 
+            color: #10b981; 
+            text-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
+        }
+        .afn-output {
+            font-family: 'Space Mono', monospace; 
+            color: #8b5cf6;
+            text-shadow: 0 0 8px rgba(139, 92, 246, 0.4);
+        }
+        .icon {
+            margin-left: 8px; 
+        }
+        .vazir-bold {
+            font-weight: 700;
+        }
+
+        /* --- استایل دهی Range Slider سفارشی --- */
+        .slider-container {
+            position: relative;
+            height: 30px;
+            display: flex;
+            align-items: center;
+        }
+        
+        input[type=range] {
+            direction: ltr !important; 
+            pointer-events: none;
+            -webkit-appearance: none;
+            appearance: none;
+            position: absolute;
+            width: 100%;
+            height: 8px;
+            background: transparent;
+            z-index: 2; 
+        }
+        
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%; 
+            background: #38bdf8;
+            cursor: grab;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.3);
+            pointer-events: all;
+        }
+        
+        .slider-track {
+            position: absolute;
+            width: 100%;
+            height: 8px;
+            background: #2d3748;
+            border-radius: 4px;
+        }
+
+        #rangeHighlight {
+            position: absolute;
+            height: 8px;
+            background: #6366f1; 
+            border-radius: 4px;
+            z-index: 1; 
+            left: 0; 
+        }
+
+        #rpmRange input[type=range]::-webkit-slider-thumb {
+            background: #ff5722; 
+            box-shadow: 0 0 0 3px rgba(255, 87, 34, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+<div class="card w-full max-w-xl p-4 sm:p-8 rounded-2xl">
+    <h1 class="text-2xl sm:text-3xl vazir-bold text-center mb-6 text-yellow-400">ابزار تحلیل و تخمین درآمد کانال یوتیوب</h1>
+    <p class="text-center text-xs sm:text-sm mb-8 text-gray-400">این ابزار بر اساس بازدیدهای روزانه و بازه RPM، تخمین مالی درآمد کانال شما را محاسبه و به دو واحد **دلار آمریکا** و **افغانی افغانستان** نمایش می‌دهد.</p>
+
+    <!-- بخش ورودی‌ها -->
+    <div class="space-y-6">
+        
+        <!-- بازدید روزانه (با اسلایدر تکی) -->
+        <div>
+            <label for="dailyViews" class="block text-sm vazir-bold mb-3 flex items-center justify-between">
+                <span class="flex items-center">
+                    <i data-lucide="eye" class="icon w-4 h-4 text-blue-400"></i>
+                    <span class="vazir-bold">تعداد بازدید روزانه کانال (Daily Views)</span>
+                </span>
+                <!-- باکس نمایش و ورود عدد -->
+                <input type="number" id="dailyViewsNumber" value="25000" min="1000" max="100000" step="1000"
+                       class="w-24 p-1 rounded-lg border border-gray-600 bg-gray-800 text-white focus:outline-none text-center">
+            </label>
+            <!-- اسلایدر -->
+            <div id="viewsSliderContainer" class="slider-container">
+                <div class="slider-track"></div>
+                <!-- هایلایت برای اسلایدر تکی -->
+                <div id="viewsHighlight" style="position: absolute; height: 8px; background: #38bdf8; border-radius: 4px; z-index: 1; left: 0;"></div>
+                <input type="range" id="dailyViewsSlider" value="25000" min="1000" max="100000" step="1000"
+                       class="w-full">
+            </div>
+            
+            <p class="text-xs text-gray-500 mt-3">بازدید روزانه مجموع بازدیدهای تمامی ویدیوهای کانال شما در طول ۲۴ ساعت است.</p>
+        </div>
+
+        <!-- RPM کف و سقف (با اسلایدر دوتایی) -->
+        <div>
+            <label class="block text-sm vazir-bold mb-3 flex items-center justify-between">
+                <span class="flex items-center">
+                    <i data-lucide="line-chart" class="icon w-4 h-4 text-orange-400"></i>
+                    <span class="vazir-bold">بازه RPM (درآمد به ازای $1000$ بازدید - USD)</span>
+                </span>
+                <span class="vazir-bold text-sm">
+                    <span id="minRpmDisplay">$3.00</span> - <span id="maxRpmDisplay">$6.00</span>
+                </span>
+            </label>
+            
+            <div id="rpmRange" class="slider-container">
+                <div class="slider-track"></div>
+                <div id="rangeHighlight"></div>
+                
+                <!-- اسلایدر برای کف RPM (Min) -->
+                <input type="range" id="minRpmSlider" value="300" min="50" max="1000" step="10">
+                
+                <!-- اسلایدر برای سقف RPM (Max) -->
+                <input type="range" id="maxRpmSlider" value="600" min="50" max="1000" step="10">
+            </div>
+
+            <p class="text-xs text-gray-500 mt-3">RPM به فاکتورهایی مانند نوع محتوا و موقعیت جغرافیایی مخاطبان بستگی دارد.</p>
+        </div>
+        
+    </div>
+    
+    <!-- پیام خطا و نرخ ارز -->
+    <!-- FIX: استفاده از flex-col در موبایل و sm:flex برای ریسپانسیو شدن -->
+    <div class="mt-4 flex flex-col sm:flex-row justify-between items-center space-y-2 sm:space-y-0">
+        <div id="error" class="p-3 bg-red-800 text-white rounded-lg vazir-bold hidden w-full sm:w-auto">
+            <i data-lucide="alert-triangle" class="w-4 h-4 ml-2 inline-block"></i>
+            <strong class="vazir-bold">خطا در ورودی:</strong> لطفاً مقادیر معتبر، مثبت را وارد نمایید.
+        </div>
+        <div id="afnRateDisplay" class="text-xs text-gray-400 p-2 rounded-lg bg-gray-800 w-full sm:w-auto text-center sm:text-right">
+            <i data-lucide="refresh-ccw" class="w-3 h-3 ml-1 inline-block text-purple-400"></i>
+            <span class="vazir-bold">نرخ تبادل (USD/AFN):</span> <span id="currentRate" class="afn-output">---</span>
+        </div>
+    </div>
+    
+
+    <!-- بخش نتایج -->
+    <div id="results" class="mt-8 space-y-4 hidden opacity-0">
+        
+        <!-- نتایج دلاری -->
+        <h2 class="text-base sm:text-xl vazir-bold text-green-400 border-b border-gray-700 pb-2 flex items-center">
+            <i data-lucide="dollar-sign" class="icon w-5 h-5"></i>
+            نتایج تحلیل درآمد بر مبنای دلار آمریکا (USD)
+        </h2>
+        <!-- FIX: در موبایل (پیش‌فرض) از grid-cols-1 استفاده می‌شود. در سایز sm به بالا از grid-cols-3 استفاده می‌شود. -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="result-box p-3 sm:p-4 rounded-xl">
+                <p class="vazir-bold text-gray-300 text-sm flex items-center"><i data-lucide="calendar-days" class="w-3 h-3 ml-1 text-blue-300"></i>روزانه</p>
+                <p id="dailyResult" class="text-xl sm:text-2xl dollar-output mt-1"></p>
+            </div>
+            <div class="result-box p-3 sm:p-4 rounded-xl">
+                <p class="vazir-bold text-gray-300 text-sm flex items-center"><i data-lucide="calendar" class="w-3 h-3 ml-1 text-blue-300"></i>ماهانه</p>
+                <p id="monthlyResult" class="text-xl sm:text-2xl dollar-output mt-1"></p>
+            </div>
+            <div class="result-box p-3 sm:p-4 rounded-xl">
+                <p class="vazir-bold text-gray-300 text-sm flex items-center"><i data-lucide="library" class="w-3 h-3 ml-1 text-blue-300"></i>سالانه</p>
+                <p id="yearlyResult" class="text-xl sm:text-2xl dollar-output mt-1"></p>
+            </div>
+        </div>
+
+        <!-- نتایج افغانی -->
+        <h2 class="text-base sm:text-xl vazir-bold text-purple-400 border-b border-gray-700 pt-4 pb-2 flex items-center">
+            <i data-lucide="trending-up" class="icon w-5 h-5"></i>
+            نتایج تبدیل شده به افغانی افغانستان (AFN)
+        </h2>
+         <!-- FIX: در موبایل (پیش‌فرض) از grid-cols-1 استفاده می‌شود. در سایز sm به بالا از grid-cols-3 استفاده می‌شود. -->
+         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="result-box p-3 sm:p-4 rounded-xl">
+                <p class="vazir-bold text-gray-300 text-sm flex items-center"><i data-lucide="calendar-days" class="w-3 h-3 ml-1 text-purple-300"></i>روزانه</p>
+                <p id="dailyResultAFN" class="text-xl sm:text-2xl afn-output mt-1"></p>
+            </div>
+            <div class="result-box p-3 sm:p-4 rounded-xl">
+                <p class="vazir-bold text-gray-300 text-sm flex items-center"><i data-lucide="calendar" class="w-3 h-3 ml-1 text-purple-300"></i>ماهانه</p>
+                <p id="monthlyResultAFN" class="text-xl sm:text-2xl afn-output mt-1"></p>
+            </div>
+            <div class="result-box p-3 sm:p-4 rounded-xl">
+                <p class="vazir-bold text-gray-300 text-sm flex items-center"><i data-lucide="library" class="w-3 h-3 ml-1 text-purple-300"></i>سالانه</p>
+                <p id="yearlyResultAFN" class="text-xl sm:text-2xl afn-output mt-1"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+
+    // --- مدیریت نرخ ارز ---
+    const AFN_CODE = 'AFN';
+    let afnRate = 72.0; 
+    const rateDisplay = document.getElementById('currentRate');
+
+    // تابع برای دریافت نرخ ارز از API
+    async function fetchExchangeRate() {
+        const API_URL = 'https://api.exchangerate-api.com/v4/latest/USD';
+        
+        try {
+             rateDisplay.textContent = 'در حال دریافت...';
+             const response = await fetch(API_URL);
+             
+             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+             const data = await response.json();
+             
+             if (data && data.rates && data.rates[AFN_CODE]) {
+                 afnRate = data.rates[AFN_CODE];
+                 rateDisplay.textContent = afnRate.toFixed(4); 
+             } else {
+                 console.warn('API نرخ ارز: نرخ AFN یافت نشد. از نرخ پیش‌فرض استفاده می‌شود.');
+                 rateDisplay.textContent = afnRate.toFixed(4) + ' (پیش‌فرض)';
+             }
+         } catch (error) {
+             console.error('API نرخ ارز: خطای دریافت نرخ. از نرخ پیش‌فرض استفاده می‌شود.', error);
+             rateDisplay.textContent = afnRate.toFixed(4) + ' (پیش‌فرض)';
+         }
+    }
+
+
+    // --- المان‌ها ---
+    const dailyViewsSlider = document.getElementById('dailyViewsSlider');
+    const dailyViewsNumber = document.getElementById('dailyViewsNumber');
+    const viewsHighlight = document.getElementById('viewsHighlight'); 
+
+    const minRpmSlider = document.getElementById('minRpmSlider');
+    const maxRpmSlider = document.getElementById('maxRpmSlider');
+    const minRpmDisplay = document.getElementById('minRpmDisplay');
+    const maxRpmDisplay = document.getElementById('maxRpmDisplay');
+    const rangeHighlight = document.getElementById('rangeHighlight');
+
+    const resultsDiv = document.getElementById('results');
+    const errorDiv = document.getElementById('error');
+
+    /**
+     * تابع به‌روزرسانی نوار هایلایت شده RPM (دوتایی)
+     */
+    function updateRpmHighlight() {
+        const minVal = parseFloat(minRpmSlider.min);
+        const maxVal = parseFloat(maxRpmSlider.max);
+        
+        const minRange = parseFloat(minRpmSlider.value);
+        const maxRange = parseFloat(maxRpmSlider.value);
+
+        const totalRange = maxVal - minVal;
+        const leftPercent = ((minRange - minVal) / totalRange) * 100;
+        const widthPercent = ((maxRange - minRange) / totalRange) * 100;
+
+        rangeHighlight.style.left = leftPercent + '%';
+        rangeHighlight.style.width = widthPercent + '%';
+    }
+    
+    /**
+     * تابع به‌روزرسانی نوار هایلایت شده بازدید (تکی)
+     */
+    function updateViewsHighlight() {
+        const val = parseFloat(dailyViewsSlider.value);
+        const min = parseFloat(dailyViewsSlider.min);
+        const max = parseFloat(dailyViewsSlider.max);
+        
+        const totalRange = max - min;
+        const widthPercent = ((val - min) / totalRange) * 100;
+
+        viewsHighlight.style.width = widthPercent + '%';
+    }
+
+
+    /**
+     * تابع اصلی محاسبه درآمد
+     */
+    function calculateEarnings() {
+        // دریافت مقادیر
+        const views = parseFloat(dailyViewsNumber.value);
+        const minRpmValue = parseFloat(minRpmSlider.value) / 100;
+        const maxRpmValue = parseFloat(maxRpmSlider.value) / 100;
+        
+        // --- اعتبارسنجی ---
+        if (isNaN(views) || views <= 0 || minRpmValue < 0 || maxRpmValue < 0) {
+            errorDiv.classList.remove('hidden');
+            resultsDiv.classList.add('hidden');
+            resultsDiv.classList.remove('opacity-100');
+            return;
+        }
+
+        // مخفی کردن پیام خطا و نمایش بخش نتایج
+        errorDiv.classList.add('hidden');
+        resultsDiv.classList.remove('hidden');
+        resultsDiv.classList.add('opacity-100');
+
+        const viewMultiplier = views / 1000;
+
+        // --- محاسبات دلاری (USD) ---
+        const dailyMinUSD = (viewMultiplier * minRpmValue);
+        const dailyMaxUSD = (viewMultiplier * maxRpmValue);
+        const monthlyMinUSD = (dailyMinUSD * 30);
+        const monthlyMaxUSD = (dailyMaxUSD * 30);
+        const yearlyMinUSD = (monthlyMinUSD * 12);
+        const yearlyMaxUSD = (monthlyMaxUSD * 12);
+        
+        // --- محاسبات افغانی (AFN) ---
+        const dailyMinAFN = dailyMinUSD * afnRate;
+        const dailyMaxAFN = dailyMaxUSD * afnRate;
+        const monthlyMinAFN = monthlyMinUSD * afnRate;
+        const monthlyMaxAFN = monthlyMaxUSD * afnRate;
+        const yearlyMinAFN = yearlyMinUSD * afnRate;
+        const yearlyMaxAFN = yearlyMaxUSD * afnRate;
+        
+        // نمایش مقادیر RPM (با دو رقم اعشار)
+        minRpmDisplay.textContent = formatDollar(minRpmValue);
+        maxRpmDisplay.textContent = formatDollar(maxRpmValue);
+
+        // نمایش نتایج USD
+        document.getElementById('dailyResult').textContent = `${formatDollar(dailyMinUSD)} - ${formatDollar(dailyMaxUSD)}`;
+        document.getElementById('monthlyResult').textContent = `${formatDollar(monthlyMinUSD)} - ${formatDollar(monthlyMaxUSD)}`;
+        document.getElementById('yearlyResult').textContent = `${formatDollar(yearlyMinUSD)} - ${formatDollar(yearlyMaxUSD)}`;
+        
+        // نمایش نتایج AFN (با رقم گرد شده برای نمایش بهتر پول محلی)
+        document.getElementById('dailyResultAFN').textContent = `${formatAFN(dailyMinAFN)} - ${formatAFN(dailyMaxAFN)}`;
+        document.getElementById('monthlyResultAFN').textContent = `${formatAFN(monthlyMinAFN)} - ${formatAFN(monthlyMaxAFN)}`;
+        document.getElementById('yearlyResultAFN').textContent = `${formatAFN(yearlyMinAFN)} - ${formatAFN(yearlyMaxAFN)}`;
+        
+        // به‌روزرسانی رنگ اسلایدرها
+        updateRpmHighlight();
+        updateViewsHighlight();
+    }
+
+    // تابع کمکی برای فرمت کردن دلاری
+    const formatDollar = (num) => `$${num.toFixed(2)}`;
+    
+    // تابع کمکی برای فرمت کردن افغانی (با کاما برای جدا کردن هزارگان)
+    const formatAFN = (num) => `${Math.round(num).toLocaleString('en-US')} AFN`;
+
+
+    // --- مدیریت همگام‌سازی اسلایدرها ---
+    const syncViews = (event) => {
+        let val;
+        let sourceElement = event.target;
+        
+        if (sourceElement === dailyViewsSlider) {
+            val = parseInt(dailyViewsSlider.value) || 0;
+            dailyViewsNumber.value = val;
+        } else {
+            val = parseInt(dailyViewsNumber.value) || 0;
+            const min = parseInt(dailyViewsSlider.min);
+            const max = parseInt(dailyViewsSlider.max);
+            
+            if (val < min) val = min;
+            if (val > max) val = max;
+            
+            dailyViewsNumber.value = val;
+            dailyViewsSlider.value = val;
+        }
+        
+        calculateEarnings();
+    };
+    dailyViewsSlider.addEventListener('input', syncViews);
+    dailyViewsNumber.addEventListener('input', syncViews);
+
+
+    const syncRpm = () => {
+        let minVal = parseInt(minRpmSlider.value);
+        let maxVal = parseInt(maxRpmSlider.value);
+        
+        if (minVal > maxVal) {
+            minRpmSlider.value = maxVal; 
+        }
+        
+        if (maxVal < minVal) {
+             maxRpmSlider.value = minVal; 
+        }
+        
+        calculateEarnings();
+    };
+    minRpmSlider.addEventListener('input', syncRpm);
+    maxRpmSlider.addEventListener('input', syncRpm); 
+
+    // اجرای اولیه
+    document.addEventListener('DOMContentLoaded', async () => {
+        await fetchExchangeRate(); 
+        syncViews({ target: dailyViewsNumber }); 
+        syncRpm();
+        lucide.createIcons(); 
+    });
+</script>
+
+</body>
+  </html>
+  
